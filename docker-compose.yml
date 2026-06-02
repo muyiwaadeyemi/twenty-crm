@@ -1,0 +1,50 @@
+services:
+  server:
+    image: twentycrm/twenty:latest
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      PG_DATABASE_URL: postgresql://twenty:twenty@db:5432/default
+      SERVER_URL: https://crm.basexii.com
+      REDIS_URL: redis://redis:6379
+      STORAGE_TYPE: local
+      APP_SECRET: xK9mP2qR7nL4wJ8vA3cF6hD1tB5yE0uI
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - twenty_data:/app/packages/twenty-server/.local-storage
+    restart: always
+
+  worker:
+    image: twentycrm/twenty:latest
+    command: ["node", "packages/twenty-server/dist/src/queue-worker/queue-worker.js"]
+    environment:
+      PG_DATABASE_URL: postgresql://twenty:twenty@db:5432/default
+      SERVER_URL: https://crm.basexii.com
+      REDIS_URL: redis://redis:6379
+      STORAGE_TYPE: local
+      APP_SECRET: xK9mP2qR7nL4wJ8vA3cF6hD1tB5yE0uI
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: twenty
+      POSTGRES_PASSWORD: twenty
+      POSTGRES_DB: default
+    volumes:
+      - twenty_db:/var/lib/postgresql/data
+    restart: always
+
+  redis:
+    image: redis:latest
+    restart: always
+
+volumes:
+  twenty_data:
+  twenty_db:
